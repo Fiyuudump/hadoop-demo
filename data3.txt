@@ -1,0 +1,2 @@
+arch linux manjaro docker compose
+hadoop hdfs hdfs
