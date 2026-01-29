@@ -34,7 +34,7 @@ services:
       - CORE_CONF_fs_defaultFS=hdfs://namenode:8020
       - YARN_CONF_yarn_resourcemanager_hostname=resourcemanager
     ports:
-      - "8088:8088"    
+      - "8088:8088"
     depends_on:
       - namenode
       - datanode
@@ -59,6 +59,48 @@ services:
     depends_on:
       - resourcemanager
 
+  spark-master:
+    image: bde2020/spark-master:3.2.0-hadoop3.2
+    container_name: spark-master
+    depends_on:
+      - namenode
+      - resourcemanager
+    ports:
+      - "8080:8080" # Spark Master UI
+      - "7077:7077" # Spark master port
+    environment:
+      - SPARK_HOME=/spark
+      - PATH=/spark/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      - INIT_DAEMON_STEP=setup_spark
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:8020
+      - HADOOP_CONF_DIR=/etc/hadoop/conf
+      - SPARK_LOCAL_IP=spark-master
+      # Optional:
+      - SPARK_DIST_CLASSPATH=/opt/hadoop-3.2.1/etc/hadoop:/opt/hadoop-3.2.1/share/hadoop/common/lib/*:/opt/hadoop-3.2.1/share/hadoop/common/*:/opt/hadoop-3.2.1/share/hadoop/hdfs:/opt/hadoop-3.2.1/share/hadoop/hdfs/lib/*:/opt/hadoop-3.2.1/share/hadoop/hdfs/*:/opt/hadoop-3.2.1/share/hadoop/mapreduce/*:/opt/hadoop-3.2.1/share/hadoop/yarn/*:/opt/hadoop-3.2.1/share/hadoop/yarn/lib/*
+    volumes:
+      - ./spark:/data
+      - ./hadoop-conf:/etc/hadoop/conf:ro
+
+  spark-worker-1:
+    image: bde2020/spark-worker:3.2.0-hadoop3.2
+    container_name: spark-worker-1
+    depends_on:
+      - spark-master
+    ports:
+      - "8081:8081" # Worker UI
+    environment:
+      - SPARK_HOME=/spark
+      - PATH=/spark/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      - SPARK_MASTER=spark://spark-master:7077
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:8020
+      - HADOOP_CONF_DIR=/etc/hadoop/conf
+      - SPARK_LOCAL_IP=spark-worker-1
+      # Opsional:
+      - SPARK_DIST_CLASSPATH=/opt/hadoop-3.2.1/etc/hadoop:/opt/hadoop-3.2.1/share/hadoop/common/lib/*:/opt/hadoop-3.2.1/share/hadoop/common/*:/opt/hadoop-3.2.1/share/hadoop/hdfs:/opt/hadoop-3.2.1/share/hadoop/hdfs/lib/*:/opt/hadoop-3.2.1/share/hadoop/hdfs/*:/opt/hadoop-3.2.1/share/hadoop/mapreduce/*:/opt/hadoop-3.2.1/share/hadoop/yarn/*:/opt/hadoop-3.2.1/share/hadoop/yarn/lib/*
+    volumes:
+      - ./hadoop-conf:/etc/hadoop/conf:ro
+
 volumes:
   namenode:
   datanode:
+  spark-master:
